@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Jogos de navegador grátis, direto no PC ou no celular.">
+  <meta name="theme-color" content="#120e1f">
+  <title>Fliperama</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#app">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="logo" href="#/" aria-label="Início">
+        <svg class="logo-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="5" y="0" width="2" height="2" fill="#ff7a5c"/><rect x="5" y="1" width="2" height="1" fill="#b8432a"/>
+          <rect x="5.5" y="2" width="1" height="4" fill="#8a7fb0"/>
+          <rect x="1" y="6" width="10" height="5" fill="#5fd8f0"/><rect x="1" y="10" width="10" height="1" fill="#2a8aa8"/>
+          <rect x="2" y="7" width="2" height="2" fill="#f2c84b"/><rect x="8" y="7" width="2" height="2" fill="#ff7a5c"/>
+        </svg>
+        <span class="logo-text" data-site-name>Fliperama</span>
+      </a>
+
+      <form class="search" id="search-form" role="search">
+        <label class="visually-hidden" for="search-input">Buscar jogos</label>
+        <input id="search-input" type="search" placeholder="Buscar jogos…" autocomplete="off" maxlength="40">
+        <button class="search-button" type="submit" aria-label="Buscar">
+          <svg class="pixel-icon" viewBox="0 0 6 6" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="1" y="0" width="3" height="1"/><rect x="0" y="1" width="1" height="3"/><rect x="4" y="1" width="1" height="3"/><rect x="1" y="4" width="3" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/></svg>
+        </button>
+      </form>
+
+      <nav class="site-nav" aria-label="Principal">
+        <a href="#/" data-nav="inicio">Jogos</a>
+        <a href="#/perfil" data-nav="perfil">Perfil</a>
+      </nav>
+
+      <div class="account-area" id="account-area"></div>
+    </div>
+  </header>
+
+  <main id="app" class="page" tabindex="-1">
+    <p class="muted loading-text">Carregando…</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span><b data-site-name>Fliperama</b> · jogos de navegador grátis</span>
+      <nav aria-label="Rodapé"><a href="#/">Jogos</a><a href="#/perfil">Minha conta</a><a href="#/privacidade">Privacidade</a></nav>
+    </div>
+  </footer>
+
+  <div class="dialog-backdrop" id="login-dialog" hidden>
+    <div class="dialog panel" role="dialog" aria-modal="true" aria-labelledby="login-title">
+      <h2 id="login-title">Entrar</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-login-mode="login">Entrar</button>
+        <button type="button" class="tab" data-login-mode="register">Criar conta</button>
+      </div>
+      <form novalidate>
+        <label>Usuário (apelido)
+          <input id="login-username" type="text" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" required>
+        </label>
+        <label>Senha
+          <input id="login-password" type="password" autocomplete="current-password" maxlength="72" required>
+        </label>
+        <label id="login-confirm-row" hidden>Repita a senha
+          <input id="login-confirm" type="password" autocomplete="new-password" maxlength="72">
+        </label>
+        <p class="dialog-note">Use só um apelido: não coloque seu nome completo nem dados pessoais.</p>
+        <p class="dialog-error" id="login-error" role="alert"></p>
+        <div class="button-row">
+          <button type="button" class="pixel-button" id="login-cancel">Cancelar</button>
+          <button type="submit" class="pixel-button primary" id="login-submit">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "portal-de-jogos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Portal de jogos de navegador com conta única e ranking por jogo.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node tools/testServer.mjs",
+    "importar-jogo": "node tools/importarJogo.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
