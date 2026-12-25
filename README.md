@@ -62,6 +62,13 @@ npm run importar-jogo -- arena-arcana
 4. Se o jogo tiver ranking, crie `server/games/<nome>.mjs` (igual ao `arenaArcana.mjs`) e registre em `server/games/index.mjs`.
    O jogo manda o resultado para `POST /api/games/<id>/results` com o token da conta.
 
+## Multiplayer do Arena Arcana
+
+O servidor do portal também roda as partidas online do Arena Arcana (WebSocket em `/ws/arena-arcana`).
+O módulo vem do jogo: `npm run importar-jogo -- arena-arcana` copia `dist/server/arenaMultiplayer.mjs` do
+ArenaArcana para `server/games/arena-arcana/multiplayer.mjs`. O resultado de quem está logado é conferido e
+entra no ranking do portal. Dentro do jogo, o botão **Online** aparece quando o servidor está no ar.
+
 ## Conta única
 
 O site e os jogos guardam o token com o mesmo nome (`portal-token`), então quem entra no site já está
@@ -87,7 +94,6 @@ Antes de ligar, atualize a página de Privacidade.
 
 ## Próximos passos
 
-- Multiplayer do Arena Arcana neste mesmo servidor.
 - Nome definitivo do site (trocar `SITE_NAME` em `public/src/config.js` e o `<title>` do `index.html`).
 - Mais jogos no catálogo.
 

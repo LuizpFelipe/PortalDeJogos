@@ -6,7 +6,7 @@
 // Antes de importar, compile o jogo na pasta dele (npm run build).
 
 import { copyFile, mkdir, stat } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PROJECT_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -39,3 +39,18 @@ await mkdir(destinationDirectory, { recursive: true });
 await copyFile(sourcePath, join(destinationDirectory, "index.html"));
 const kilobytes = Math.round((await stat(sourcePath)).size / 1024);
 console.log(`${gameId}: importado de ${sourcePath} (${kilobytes} KB) para public/jogos/${gameId}/index.html`);
+
+// multiplayer: se o jogo gerou um módulo de servidor (dist/server/*.mjs), ele vem junto para server/games/<id>/
+const MULTIPLAYER_MODULES = { "arena-arcana": "arenaMultiplayer.mjs" };
+if (MULTIPLAYER_MODULES[gameId]) {
+  const moduleSource = join(dirname(sourcePath), "server", MULTIPLAYER_MODULES[gameId]);
+  try {
+    await stat(moduleSource);
+    const moduleDirectory = join(PROJECT_ROOT, "server", "games", gameId);
+    await mkdir(moduleDirectory, { recursive: true });
+    await copyFile(moduleSource, join(moduleDirectory, "multiplayer.mjs"));
+    console.log(`${gameId}: multiplayer importado para server/games/${gameId}/multiplayer.mjs`);
+  } catch {
+    console.warn(`${gameId}: não achei ${moduleSource} (o multiplayer não foi atualizado)`);
+  }
+}

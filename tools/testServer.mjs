@@ -7,7 +7,7 @@ import { join } from "node:path";
 import assert from "node:assert/strict";
 
 const dataDirectory = await mkdtemp(join(tmpdir(), "portal-test-"));
-const { server, users } = await createPortalServer({ dataDirectory });
+const { server, users, multiplayer } = await createPortalServer({ dataDirectory, multiplayerLobbySeconds: 1 });
 await new Promise((resolve) => server.listen(0, resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const call = async (method, path, body, token) => {
@@ -93,6 +93,21 @@ try {
     assert.notEqual((await fetch(base + "/%2e%2e/server/index.mjs")).status, 200);
     assert.notEqual((await fetch(base + "/%2e%2e/data/users.json")).status, 200);
   });
+  await test("multiplayer: entra com a conta, vê o saguão e a partida começa", async () => {
+    const login = await call("POST", "/api/auth/register", { username: "Online_Teste", password: "segredo123" });
+    const socket = new WebSocket(`ws://127.0.0.1:${server.address().port}/ws/arena-arcana`);
+    const messages = [];
+    socket.addEventListener("message", (event) => messages.push(JSON.parse(event.data)));
+    await new Promise((resolve, reject) => { socket.addEventListener("open", resolve); socket.addEventListener("error", reject); });
+    socket.send(JSON.stringify({ type: "join", token: login.body.token, name: "qualquer", classId: "druid", mapChoice: "celestes" }));
+    const waitFor = async (test) => { for (let tries = 0; tries < 60 && !messages.some(test); tries++) await new Promise((resolve) => setTimeout(resolve, 100)); return messages.find(test); };
+    const lobby = await waitFor((message) => message.type === "lobby");
+    assert.equal(lobby.players[0].name, "Online_Teste");
+    const start = await waitFor((message) => message.type === "start");
+    assert.equal(start.mapId, "celestes");
+    assert.ok(await waitFor((message) => message.type === "state"));
+    socket.close();
+  });
   await test("arquivo de contas não guarda a senha", async () => {
     await users.flush();
     const saved = await readFile(join(dataDirectory, "users.json"), "utf8");
@@ -101,6 +116,7 @@ try {
   });
   console.log(`\n${passed} testes passaram.`);
 } finally {
+  multiplayer.close();
   server.close();
   await rm(dataDirectory, { recursive: true, force: true });
 }

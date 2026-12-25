@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { hashPassword, verifyPassword, loadTokenSecret, createTokenService, createAttemptLimiter } from "./security.mjs";
 import { createUserStore, publicProfile } from "./storage/userStore.mjs";
 import { GAMES_WITH_RESULTS } from "./games/index.mjs";
+import { attachArenaMultiplayer } from "./games/arena-arcana/multiplayer.mjs";
 
 const PROJECT_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,16}$/;
@@ -59,7 +60,7 @@ function validateCredentials(body) {
   return { username, password };
 }
 
-export async function createPortalServer({ dataDirectory = process.env.PORTAL_DATA ?? join(PROJECT_ROOT, "data"), staticDirectory = join(PROJECT_ROOT, "public") } = {}) {
+export async function createPortalServer({ dataDirectory = process.env.PORTAL_DATA ?? join(PROJECT_ROOT, "data"), staticDirectory = join(PROJECT_ROOT, "public"), multiplayerLobbySeconds } = {}) {
   const staticRoot = resolve(staticDirectory);
   const catalog = JSON.parse(await readFile(join(staticRoot, "jogos", "catalogo.json"), "utf8"));
   const catalogIds = new Set(catalog.games.map((game) => game.id));
@@ -191,7 +192,23 @@ export async function createPortalServer({ dataDirectory = process.env.PORTAL_DA
     }
   });
 
-  return { server, users };
+  // multiplayer do Arena Arcana (WebSocket em /ws/arena-arcana): a partida roda aqui no servidor,
+  // e o resultado de quem está logado entra no ranking do portal
+  const arenaArcana = GAMES_WITH_RESULTS["arena-arcana"];
+  const multiplayer = attachArenaMultiplayer(server, {
+    lobbySeconds: multiplayerLobbySeconds,
+    authenticate: (token) => {
+      const user = users.findById(tokens.verify(token));
+      return user ? { id: user.id, username: user.username } : null;
+    },
+    onMatchResult: (account, rawResult) => {
+      const { result, error } = arenaArcana.validateResult(rawResult);
+      if (error) { console.error("Resultado recusado:", error); return; }
+      users.recordResult(account.id, "arena-arcana", result);
+    },
+  });
+
+  return { server, users, multiplayer };
 }
 
 // executado direto: node server/index.mjs
