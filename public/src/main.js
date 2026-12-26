@@ -68,6 +68,28 @@ account.onChange(renderAccountArea);
 // a página inicial muda quando entra/sai da conta (favoritos); as outras cuidam de si
 account.onChange(() => { if ((location.hash.replace(/^#/, "") || "/").split("?")[0] === "/") router.refresh(); });
 
+// ---------------------------------------------------------------- app instalável (PWA)
+// o service worker só funciona em https (ou localhost); aberto como arquivo, nada acontece
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+// o Chrome avisa quando dá para instalar; aí o botão aparece (no iPhone é pelo "Adicionar à Tela de Início")
+const installButton = document.getElementById("install-button");
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  installButton.hidden = false;
+});
+installButton.addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => null);
+  installPrompt = null;
+  installButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => { installButton.hidden = true; });
+
 try {
   catalog = await loadCatalog();
   await account.start();

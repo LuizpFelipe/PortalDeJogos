@@ -4,7 +4,8 @@
 //   npm start             http://localhost:3000
 //
 // Variáveis de ambiente: PORT (padrão 3000), PORTAL_SECRET (chave dos tokens),
-// PORTAL_DATA (pasta dos dados, padrão ./data).
+// PORTAL_DATA (pasta dos dados, padrão ./data) e TRUST_PROXY=1 quando o site roda atrás de um
+// proxy da hospedagem (aí o IP de quem acessa vem no cabeçalho X-Forwarded-For).
 
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -22,6 +23,7 @@ const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg",
   ".webp": "image/webp", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 const SECURITY_HEADERS = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Frame-Options": "SAMEORIGIN" };
 
@@ -70,7 +72,16 @@ export async function createPortalServer({ dataDirectory = process.env.PORTAL_DA
   const loginLimiter = createAttemptLimiter({ limit: 8, windowSeconds: 10 * 60 });
   const registerLimiter = createAttemptLimiter({ limit: 40, windowSeconds: 60 * 60 });
 
-  const clientKey = (request) => request.socket.remoteAddress ?? "desconhecido";
+  // atrás do proxy da hospedagem todo mundo chegaria com o mesmo IP (o do proxy): o limite de
+  // tentativas de senha travaria todos juntos. Com TRUST_PROXY=1 vale o IP que o proxy informa.
+  const trustProxy = process.env.TRUST_PROXY === "1";
+  const clientKey = (request) => {
+    if (trustProxy) {
+      const forwarded = String(request.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+      if (forwarded) return forwarded;
+    }
+    return request.socket.remoteAddress ?? "desconhecido";
+  };
   const authenticatedUser = (request) => {
     const header = request.headers.authorization ?? "";
     const userId = tokens.verify(header.startsWith("Bearer ") ? header.slice(7) : "");
@@ -199,7 +210,7 @@ export async function createPortalServer({ dataDirectory = process.env.PORTAL_DA
     lobbySeconds: multiplayerLobbySeconds,
     authenticate: (token) => {
       const user = users.findById(tokens.verify(token));
-      return user ? { id: user.id, username: user.username } : null;
+      return user ? { id: user.id, username: user.username, xp: arenaArcana.experienceOf(user.games?.["arena-arcana"]) } : null;
     },
     onMatchResult: (account, rawResult) => {
       const { result, error } = arenaArcana.validateResult(rawResult);

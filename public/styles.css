@@ -283,3 +283,8 @@ a.game-card:hover .game-card-play { opacity: 1; transform: scale(1); }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (max-width: 760px) { .game-card.coming-soon { min-height: 7em; } }
+
+/* botão "Instalar app" (só aparece quando o navegador permite instalar) */
+.install-button { margin-left: auto; flex: none; font-size: 0.9em; }
+.install-button:not([hidden]) + .account-area { margin-left: 0.6em; }
+@media (max-width: 640px) { .install-button { font-size: 0.8em; padding-inline: 0.6em; } }

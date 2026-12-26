@@ -59,6 +59,9 @@ try {
     assert.equal(stats.matchesPlayed, 2);
     assert.equal(stats.wins, 1);
     assert.equal(stats.kills, 4);
+    assert.ok(stats.xp > 0, "ganha XP");
+    assert.equal(stats.xp, 287);
+    assert.equal(stats.level, 3, "287 XP: passou dos níveis 1 (100) e 2 (150)");
     assert.equal(stats.bestPlacement, 1);
     assert.equal(stats.winsByClass.mage, 1);
   });
@@ -67,12 +70,17 @@ try {
     assert.equal(result.status, 200);
     assert.equal(result.body.profile.games["arena-arcana"].matchesPlayed, 3);
   });
+  await test("aceita a Sombra e a Necromante em duplas", async () => {
+    const result = await call("POST", "/api/games/arena-arcana/results", arenaMatch({ classId: "assassin", placement: 1, mode: "duos" }), token);
+    assert.equal(result.status, 200);
+    assert.equal((await call("POST", "/api/games/arena-arcana/results", arenaMatch({ classId: "necromancer", placement: 5, mode: "duos" }), token)).status, 400);
+  });
   await test("resultado exige conta", async () => assert.equal((await call("POST", "/api/games/arena-arcana/results", arenaMatch())).status, 401));
   await test("recusa resultado absurdo", async () => assert.equal((await call("POST", "/api/games/arena-arcana/results", arenaMatch({ kills: 50 }), token)).status, 400));
   await test("jogo sem ranking dá 404", async () => assert.equal((await call("POST", "/api/games/jogo-inventado/results", arenaMatch(), token)).status, 404));
   await test("ranking por jogo e pelo caminho antigo", async () => {
     assert.equal((await call("GET", "/api/games/arena-arcana/leaderboard")).body.players[0].username, "Luiz_Teste");
-    assert.equal((await call("GET", "/api/leaderboard")).body.players[0].wins, 1);
+    assert.equal((await call("GET", "/api/leaderboard")).body.players[0].wins, 2);
   });
   await test("favoritar e desfavoritar", async () => {
     assert.deepEqual((await call("POST", "/api/me/favorites", { gameId: "arena-arcana", favorite: true }, token)).body.profile.favorites, ["arena-arcana"]);

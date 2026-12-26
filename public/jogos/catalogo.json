@@ -14,7 +14,7 @@
       "id": "arena-arcana",
       "title": "Arena Arcana",
       "tagline": "Battle royale de fantasia: 8 lutadores, uma ilha e só um sai vencedor.",
-      "description": "Escolha entre Maga do Fogo, Cavaleiro, Arqueira e Druida, cada um com quatro magias e uma magia suprema. Pegue corações, poções e orbes pelo mapa, fuja da zona que fecha e seja o último de pé. Por enquanto você luta contra bots; o multiplayer vem aí.",
+      "description": "Escolha entre seis classes (Maga do Fogo, Cavaleiro, Arqueira, Druida, Sombra e Necromante), cada uma com quatro magias e uma suprema. Abra baús atrás de itens, fuja da zona que fecha e seja o último de pé, sozinho ou em duplas. Jogue contra bots ou online com amigos usando um código de sala, ganhe XP e libere visuais novos.",
       "path": "jogos/arena-arcana/index.html",
       "cover": "jogos/arena-arcana/capa.jpg",
       "accent": "#f2c84b",
@@ -22,8 +22,8 @@
       "badges": ["Novo"],
       "featured": true,
       "hasRanking": true,
-      "ranking": { "columns": [{ "key": "wins", "label": "Vitórias" }, { "key": "kills", "label": "Abates" }, { "key": "matchesPlayed", "label": "Partidas" }] },
-      "profileStats": [{ "key": "matchesPlayed", "label": "Partidas" }, { "key": "wins", "label": "Vitórias" }, { "key": "kills", "label": "Abates" }, { "key": "bestPlacement", "label": "Melhor colocação", "format": "placement" }],
+      "ranking": { "columns": [{ "key": "level", "label": "Nível" }, { "key": "wins", "label": "Vitórias" }, { "key": "kills", "label": "Abates" }, { "key": "matchesPlayed", "label": "Partidas" }] },
+      "profileStats": [{ "key": "level", "label": "Nível" }, { "key": "matchesPlayed", "label": "Partidas" }, { "key": "wins", "label": "Vitórias" }, { "key": "kills", "label": "Abates" }, { "key": "bestPlacement", "label": "Melhor colocação", "format": "placement" }],
       "controls": {
         "desktop": ["WASD anda", "Mouse mira", "Clique ataca", "Q, E e Espaço: magias", "R: magia suprema", "Esc pausa"],
         "touch": ["Arraste à esquerda para andar", "Botões à direita atacam (mira automática)", "Suprema quando a carga encher"]
