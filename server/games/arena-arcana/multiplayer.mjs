@@ -9962,6 +9962,7 @@ var EffectsLayer = class {
    * angle, flip, stopAfter (segundos), screenFixed, e as opções próprias do efeito (palette, text...).
    */
   spawn(effectName, options = {}) {
+    if (this.soundSink) this.soundSink(effectName, options);
     const module = EFFECT_MODULES[effectName];
     if (!module) throw new Error(`Efeito desconhecido: ${effectName}`);
     const { worldX = 0, worldY = 0, follow = null, height = 0, stopAfter = null, ...effectOptions } = options;
