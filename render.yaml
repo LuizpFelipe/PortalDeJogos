@@ -1,0 +1,20 @@
+# Configuração do Render (plano grátis). No painel: New → Blueprint → escolha este repositório.
+# Na primeira vez o Render pede o DATABASE_URL: cole o endereço de conexão do banco do Neon.
+services:
+  - type: web
+    name: fliperama
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PORTAL_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

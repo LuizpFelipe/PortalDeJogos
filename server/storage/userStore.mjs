@@ -1,30 +1,17 @@
-// Guarda as contas num arquivo JSON (data/users.json). Simples de inspecionar e de trocar
-// por um banco de dados depois: o resto do servidor só usa as funções daqui.
-// Gravação segura: escreve num arquivo temporário e renomeia, para nunca corromper o arquivo.
+// Contas do portal. Os dados ficam na memória e são gravados logo depois de cada mudança
+// no lugar escolhido em persistence.mjs (arquivo JSON ou banco Postgres).
 //
 // Cada conta vale para o portal inteiro: as estatísticas ficam separadas por jogo em user.games.
 
-import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
-import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 
 const MAXIMUM_FAVORITES = 50;
 
-export async function createUserStore(filePath, gamesWithResults) {
-  let data = { users: [] };
-  try {
-    data = JSON.parse(await readFile(filePath, "utf8"));
-  } catch (error) {
-    if (error.code !== "ENOENT") throw new Error(`Não consegui ler ${filePath}: ${error.message}`);
-  }
+export async function createUserStore(persistence, gamesWithResults) {
+  const data = (await persistence.load("users")) ?? { users: [] };
 
   let saveTimer = null, saving = Promise.resolve();
-  const saveNow = async () => {
-    await mkdir(dirname(filePath), { recursive: true });
-    const temporaryPath = `${filePath}.${process.pid}.tmp`;
-    await writeFile(temporaryPath, JSON.stringify(data, null, 2));
-    await rename(temporaryPath, filePath);
-  };
+  const saveNow = () => persistence.save("users", data);
   const scheduleSave = () => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => { saving = saving.then(saveNow).catch((error) => console.error("Erro ao salvar contas:", error)); }, 150);

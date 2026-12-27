@@ -4,7 +4,8 @@
 //   npm start             http://localhost:3000
 //
 // Variáveis de ambiente: PORT (padrão 3000), PORTAL_SECRET (chave dos tokens),
-// PORTAL_DATA (pasta dos dados, padrão ./data) e TRUST_PROXY=1 quando o site roda atrás de um
+// PORTAL_DATA (pasta dos dados, padrão ./data), DATABASE_URL (guarda as contas num banco Postgres
+// em vez do arquivo, para hospedagens grátis sem disco) e TRUST_PROXY=1 quando o site roda atrás de um
 // proxy da hospedagem (aí o IP de quem acessa vem no cabeçalho X-Forwarded-For).
 
 import { createServer } from "node:http";
@@ -13,6 +14,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hashPassword, verifyPassword, loadTokenSecret, createTokenService, createAttemptLimiter } from "./security.mjs";
 import { createUserStore, publicProfile } from "./storage/userStore.mjs";
+import { createPersistence } from "./storage/persistence.mjs";
 import { GAMES_WITH_RESULTS } from "./games/index.mjs";
 import { attachArenaMultiplayer } from "./games/arena-arcana/multiplayer.mjs";
 
@@ -62,12 +64,17 @@ function validateCredentials(body) {
   return { username, password };
 }
 
-export async function createPortalServer({ dataDirectory = process.env.PORTAL_DATA ?? join(PROJECT_ROOT, "data"), staticDirectory = join(PROJECT_ROOT, "public"), multiplayerLobbySeconds } = {}) {
+export async function createPortalServer({
+  dataDirectory = process.env.PORTAL_DATA ?? join(PROJECT_ROOT, "data"), staticDirectory = join(PROJECT_ROOT, "public"),
+  multiplayerLobbySeconds, databaseUrl = process.env.DATABASE_URL,
+} = {}) {
   const staticRoot = resolve(staticDirectory);
   const catalog = JSON.parse(await readFile(join(staticRoot, "jogos", "catalogo.json"), "utf8"));
   const catalogIds = new Set(catalog.games.map((game) => game.id));
-  const users = await createUserStore(join(dataDirectory, "users.json"), GAMES_WITH_RESULTS);
-  const tokens = createTokenService(await loadTokenSecret(join(dataDirectory, "secret.key")));
+  const persistence = await createPersistence({ filePath: join(dataDirectory, "users.json"), databaseUrl });
+  const users = await createUserStore(persistence, GAMES_WITH_RESULTS);
+  users.persistence = persistence;
+  const tokens = createTokenService(await loadTokenSecret(persistence));
   // numa escola muitos alunos saem pelo mesmo IP: o limite de login é por IP + usuário
   const loginLimiter = createAttemptLimiter({ limit: 8, windowSeconds: 10 * 60 });
   const registerLimiter = createAttemptLimiter({ limit: 40, windowSeconds: 60 * 60 });
@@ -226,8 +233,12 @@ export async function createPortalServer({ dataDirectory = process.env.PORTAL_DA
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 3000);
   const { server, users } = await createPortalServer();
-  server.listen(port, () => console.log(`Portal rodando em http://localhost:${port}`));
-  const shutdown = async () => { await users.flush(); process.exit(0); };
+  server.listen(port, () => console.log(`Portal rodando em http://localhost:${port} · contas no ${users.persistence.description}`));
+  const shutdown = async () => {
+    await users.flush();
+    await users.persistence.close();
+    process.exit(0);
+  };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 }

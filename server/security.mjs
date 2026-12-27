@@ -1,8 +1,6 @@
 // Senhas, tokens e limite de tentativas. Só usa o módulo crypto do próprio Node.
 
 import { scrypt, randomBytes, timingSafeEqual, createHmac } from "node:crypto";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { dirname } from "node:path";
 
 const SCRYPT_KEY_LENGTH = 64;
 const SCRYPT_OPTIONS = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
@@ -30,16 +28,17 @@ export async function verifyPassword(password, storedHash) {
 }
 
 /** Chave secreta dos tokens: variável PORTAL_SECRET ou um arquivo gerado na primeira vez. */
-export async function loadTokenSecret(secretFilePath) {
+/**
+ * Chave que assina os logins. Ordem: variável PORTAL_SECRET; senão a guardada (arquivo ou banco);
+ * senão cria uma nova e guarda. Se ela mudar, todo mundo precisa entrar de novo.
+ */
+export async function loadTokenSecret(persistence) {
   if (process.env.PORTAL_SECRET) return process.env.PORTAL_SECRET;
-  try {
-    return (await readFile(secretFilePath, "utf8")).trim();
-  } catch {
-    const secret = randomBytes(48).toString("base64url");
-    await mkdir(dirname(secretFilePath), { recursive: true });
-    await writeFile(secretFilePath, secret, { mode: 0o600 });
-    return secret;
-  }
+  const stored = await persistence.load("secret");
+  if (stored?.secret) return stored.secret;
+  const secret = randomBytes(48).toString("base64url");
+  await persistence.save("secret", { secret });
+  return secret;
 }
 
 const base64UrlJson = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");

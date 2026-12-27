@@ -5,12 +5,35 @@ multiplayer do Arena Arcana (WebSocket em `/ws/arena-arcana`). Para hospedar, pr
 
 1. **Node 20 ou mais novo** (ou Docker, com o `Dockerfile` que já está no projeto);
 2. **WebSocket** liberado (para o multiplayer);
-3. **um disco que não apaga** (volume) para a pasta de dados: as contas ficam em `users.json` e a chave
-   dos logins em `secret.key`. Sem volume, todo mundo perde a conta a cada atualização do site.
+3. **um lugar que não apaga** para as contas: um banco Postgres (variável `DATABASE_URL`) ou um disco
+   (volume) para a pasta de dados. Sem nenhum dos dois, todo mundo perde a conta a cada atualização do site.
 
 > Preços conferidos em dezembro de 2026. Eles mudam: confira na página de cada empresa antes de assinar.
 
-## Opção recomendada para começar: Railway
+## De graça: Render + banco do Neon (recomendado para começar)
+
+O plano grátis do Render apaga os arquivos quando o servidor reinicia, por isso as contas ficam no
+banco grátis do **Neon** (sem cartão de crédito; 1 GB de banco, que dá para muitas milhares de contas).
+
+O que esperar do grátis:
+- o site **dorme depois de 15 minutos sem ninguém**; quem entra primeiro espera uns segundos ele acordar;
+- o Render grátis tem **5 GB de tráfego por mês** (o Arena Arcana tem 580 KB: uns 8 mil carregamentos);
+- quando o site crescer, é só mudar para um plano pago, sem mexer no código.
+
+Passo a passo:
+
+1. **Banco**: crie a conta em neon.com (pode entrar com o GitHub) → **New Project** (nome `fliperama`,
+   região mais perto do Brasil que aparecer, ex.: São Paulo ou EUA Leste) → botão **Connect** → copie o
+   endereço que começa com `postgresql://` (é a senha do banco: não mostre para ninguém).
+2. **Site**: crie a conta em render.com (entre com o GitHub) → **New → Blueprint** → escolha o repositório
+   **PortalDeJogos**. Ele lê o `render.yaml` sozinho.
+3. Quando ele pedir **DATABASE_URL**, cole o endereço do Neon e clique em **Apply**.
+4. Espere o primeiro deploy (uns 2 minutos). O endereço do site aparece no topo, terminando em `.onrender.com`.
+
+O portal cria a tabela no banco sozinho na primeira vez. A chave dos logins (`PORTAL_SECRET`) o Render
+gera sozinho. Cada `git push` na `main` publica a versão nova.
+
+## Pago e sempre ligado: Railway
 
 - Plano **Hobby: US$ 5 por mês**, e esse valor já conta como uso (um site pequeno costuma caber nele).
   Volume custa US$ 0,15 por GB por mês (o `users.json` ocupa poucos KB).
@@ -49,7 +72,7 @@ Se houver um proxy na frente (Nginx, Caddy, Cloudflare), use `TRUST_PROXY=1` e l
 
 ## Depois que estiver no ar
 
-- **Backup**: copie o `users.json` do volume de vez em quando.
+- **Backup**: no Neon, a tabela `portal_store` tem tudo (aba Tables); com arquivo, copie o `users.json`.
 - **App instalável**: no endereço https, o Chrome mostra o botão **Instalar app** no topo; no iPhone é
   pelo menu Compartilhar → **Adicionar à Tela de Início**.
 - **Atualizar o Arena Arcana**: no repositório do portal, `npm run importar-jogo -- arena-arcana ../ArenaArcana/dist/index.html`,

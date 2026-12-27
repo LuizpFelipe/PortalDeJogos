@@ -116,14 +116,32 @@ try {
     assert.ok(await waitFor((message) => message.type === "state"));
     socket.close();
   });
-  await test("arquivo de contas não guarda a senha", async () => {
+  await test("o que fica guardado não tem a senha", async () => {
     await users.flush();
-    const saved = await readFile(join(dataDirectory, "users.json"), "utf8");
+    const saved = JSON.stringify(await users.persistence.load("users"));
     assert.ok(!saved.includes("segredo123"));
     assert.ok(saved.includes("scrypt$"));
   });
-  console.log(`\n${passed} testes passaram.`);
+  await test("as contas continuam depois de reiniciar o servidor", async () => {
+    await users.flush();
+    const again = await createPortalServer({ dataDirectory, multiplayerLobbySeconds: 1 });
+    await new Promise((done) => again.server.listen(0, done));
+    try {
+      const response = await fetch(`http://127.0.0.1:${again.server.address().port}/api/auth/login`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "Luiz_Teste", password: "segredo123" }),
+      });
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.ok(body.profile.games["arena-arcana"].xp > 0, "o XP voltou junto");
+    } finally {
+      again.multiplayer?.close?.();
+      again.server.close();
+      await again.users.persistence.close();
+    }
+  });
+  console.log(`\n${passed} testes passaram (contas no ${users.persistence.description}).`);
 } finally {
+  await users.persistence.close();
   multiplayer.close();
   server.close();
   await rm(dataDirectory, { recursive: true, force: true });
